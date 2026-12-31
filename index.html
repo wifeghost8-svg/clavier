@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Clavier Code</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clavier Code">
+<meta name="claude:search" content="Éditeur de code pour téléphone avec son propre clavier : symboles, flèches, tabulation, copier et annuler. Sert à écrire du code sur iPhone sans application.">
+<style>
+:root{color-scheme:light;--bg:#fff;--tx:#14161c;--kb:#dcdee5;--key:#fff;--sym:#1857b6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15171c;--tx:#eef0f5;--kb:#23262e;--key:#454a55;--sym:#8cbcff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171c;--tx:#eef0f5;--kb:#23262e;--key:#454a55;--sym:#8cbcff}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:16px -apple-system,system-ui,sans-serif}
+textarea{flex:1;min-height:0;width:100%;border:0;outline:0;resize:none;padding:12px;background:var(--bg);color:var(--tx);font:16px/1.5 ui-monospace,Menlo,monospace;white-space:pre;tab-size:2}
+#kb{background:var(--kb);padding:6px 3px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.r{display:flex;gap:4px;margin-bottom:7px;justify-content:center}
+button{flex:1;min-width:0;height:40px;border:0;border-radius:7px;background:var(--key);color:var(--tx);font:19px -apple-system,system-ui,sans-serif;padding:0}
+button:active{filter:brightness(.75)}
+.s button{color:var(--sym);height:36px}
+.t button{font-size:14px;height:34px}
+button.w{flex:1.6;font-size:15px}
+button.sp{flex:5;font-size:15px}
+button.on{background:var(--sym);color:var(--bg)}
+#pad{height:96px;margin:6px;border-radius:10px;background:var(--kb);display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.8;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+#pt{position:fixed;width:12px;height:18px;background:var(--sym);clip-path:polygon(0 0,100% 65%,50% 68%,30% 100%);pointer-events:none;left:40px;top:40px}
+#kb{background:#b9bcc2;flex:none}
+.r{gap:3px;margin-bottom:4px}
+.r button{height:36px;font-size:15px;background:#111;color:#fff;border-radius:5px}
+.r button.w{flex:1.7;font-size:10px}
+.r button.sp{flex:4}
+.r button.on{background:#1857b6}
+#sw{flex:none;height:30px;margin:4px 6px 0;background:var(--kb)}
+#kb{border-radius:10px 10px 0 0}
+body.m #kb{display:none}
+body.m #pad{height:50%}
+body.off>*:not(#kb){visibility:hidden}
+body.off #kb button:not(.pw){visibility:hidden}
+.r.f button{height:24px;font-size:10px}
+@media(orientation:landscape){textarea{font-size:16px}#pad{height:56px;width:45%;align-self:center;margin:3px}body.m #pad{width:94%;height:60%}#sw{height:22px;margin-top:2px}.r{margin-bottom:2px}.r button{height:27px}.r.f button{height:20px}#kb{padding:3px}}
+</style></head><body>
+<textarea id="e" inputmode="none" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Écris ton code ici"></textarea>
+<div id="pt"></div><button id="sw">Mode souris</button><div id="pad">Pavé tactile : glisse pour viser, touche pour cliquer</div>
+<div id="kb"></div>
+<script>
+const e=document.getElementById('e'),kb=document.getElementById('kb'),pad=document.getElementById('pad'),pt=document.getElementById('pt');
+let mod={},caps=false,hist=[],clip='';
+try{e.value=localStorage.getItem('code')||''}catch(_){}
+function save(){try{localStorage.setItem('code',e.value)}catch(_){}}
+function ins(t){hist.push([e.value,e.selectionStart]);if(hist.length>200)hist.shift();e.setRangeText(t,e.selectionStart,e.selectionEnd,'end');save()}
+function move(p){p=Math.max(0,Math.min(e.value.length,p));const a=e.selectionDirection=='backward'?e.selectionEnd:e.selectionStart;
+if(mod.shift)e.setSelectionRange(Math.min(a,p),Math.max(a,p),p<a?'backward':'forward');else e.setSelectionRange(p,p)}
+const head=()=>e.selectionDirection=='backward'?e.selectionStart:e.selectionEnd;
+function vert(d){const L=e.value.split('\n'),b=e.value.slice(0,head()).split('\n');const n=Math.max(0,Math.min(L.length-1,b.length-1+d));
+move(L.slice(0,n).join('\n').length+(n?1:0)+Math.min(b.at(-1).length,L[n].length))}
+const sel=()=>e.value.slice(e.selectionStart,e.selectionEnd);
+function copy(){clip=sel()||e.value;navigator.clipboard&&navigator.clipboard.writeText(clip).catch(()=>{})}
+function paste(){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(ins,()=>ins(clip)):ins(clip)}
+const cmd={a:()=>e.select(),c:copy,x:()=>{if(sel()){copy();ins('')}},v:paste,z:()=>{const h=hist.pop();if(h){e.value=h[0];e.setSelectionRange(h[1],h[1]);save()}}};
+const rows=[["esc","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","⏻"],["`","1","2","3","4","5","6","7","8","9","0","-","=","delete"],
+["tab",..."qwertyuiop","[","]","\\"],["caps",..."asdfghjkl",";","'","return"],
+["shift",..."zxcvbnm",",",".","/","shift"],["fn","control","option","command","space","←","↑","↓","→"]];
+const up={"`":"~","1":"!","2":"@","3":"#","4":"$","5":"%","6":"^","7":"&","8":"*","9":"(","0":")","-":"_","=":"+","[":"{","]":"}","\\":"|",";":":","'":'"',",":"<",".":">","/":"?"};
+const show=k=>/^[a-z]$/.test(k)?(mod.shift||caps?k.toUpperCase():k):mod.shift&&up[k]||({command:'⌘',option:'⌥',control:'ctrl'})[k]||k;
+let light=1,size=16;
+function press(k){
+if(k=='⏻')return document.body.classList.toggle('off');
+if(k=='F1'||k=='F2'){light=Math.max(.3,Math.min(1,light+(k=='F1'?-.1:.1)));e.style.opacity=light;return}
+if(k=='F5'||k=='F6'){size=Math.max(12,Math.min(24,size+(k=='F5'?-2:2)));e.style.fontSize=size+'px';e.style.lineHeight='24px';return}
+if(/^F\d/.test(k)||k=='fn')return;
+if(['shift','control','option','command'].includes(k)){mod[k]=!mod[k];return draw()}
+if(k=='caps'){caps=!caps;return draw()}
+if(k=='←')return move(head()-1);if(k=='→')return move(head()+1);if(k=='↑')return vert(-1);if(k=='↓')return vert(1);
+if(mod.command){cmd[k]&&cmd[k]()}
+else if(mod.control){const s=e.value.lastIndexOf('\n',e.selectionStart-1)+1;let n=e.value.indexOf('\n',e.selectionStart);if(n<0)n=e.value.length;
+if(k=='a')move(s);if(k=='e')move(n);if(k=='k'){e.setSelectionRange(e.selectionStart,n);ins('')}}
+else if(k=='delete'){if(e.selectionStart==e.selectionEnd){if(!e.selectionStart)return;e.selectionStart--}ins('')}
+else if(k=='return')ins('\n');else if(k=='tab')ins('  ');else if(k=='space')ins(' ');
+else if(k!='esc')ins(show(k));
+mod={};draw()}
+function draw(){kb.textContent='';for(const keys of rows){const r=document.createElement('div');r.className=keys.includes('F1')?'r f':'r';
+for(const k of keys){const b=document.createElement('button');b.textContent=show(k);
+if(k=='⏻')b.className='pw';else if(k.length>1&&!/^F\d/.test(k))b.className=k=='space'?'sp':'w';if(mod[k]||k=='caps'&&caps)b.classList.add('on');
+b[mod.command&&(k=='v'||k=='c'||k=='x')?'onclick':'onpointerdown']=ev=>{ev.preventDefault();e.focus();press(k)};r.append(b)}kb.append(r)}}
+let x=40,y=40,last,dist=0;
+pad.onpointerdown=v=>{pad.setPointerCapture(v.pointerId);last=[v.clientX,v.clientY];dist=0};
+pad.onpointermove=v=>{if(!last)return;const dx=v.clientX-last[0],dy=v.clientY-last[1],r=e.getBoundingClientRect();last=[v.clientX,v.clientY];dist+=Math.abs(dx)+Math.abs(dy);
+x=Math.max(r.left,Math.min(r.right-8,x+dx*1.5));y=Math.max(r.top,Math.min(r.bottom-8,y+dy*1.5));pt.style.left=x+'px';pt.style.top=y+'px'};
+pad.onpointerup=()=>{last=null;if(dist>6)return;const r=e.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(e).font||'16px monospace';
+const L=e.value.split('\n'),n=Math.max(0,Math.min(L.length-1,Math.floor((y-r.top+e.scrollTop-12)/24))),col=Math.max(0,Math.round((x-r.left+e.scrollLeft-12)/c.measureText('m').width));
+e.focus();move(L.slice(0,n).join('\n').length+(n?1:0)+Math.min(col,L[n].length))};
+draw();
+const sw=document.getElementById('sw');sw.onclick=()=>{const m=document.body.classList.toggle('m');sw.textContent=m?'Mode clavier':'Mode souris'};
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body></html>
